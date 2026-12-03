@@ -1,0 +1,15 @@
+# 统一换行，避免 Windows 与 Linux 之间反复出现整文件差异
+* text=auto eol=lf
+
+# Windows 脚本保留 CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制，不做换行转换
+*.jar binary
+*.xlsx binary
+*.xls binary
+*.pdf binary
+*.png binary
+*.jpg binary

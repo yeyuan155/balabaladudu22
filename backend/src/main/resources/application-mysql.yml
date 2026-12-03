@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: ${TABLEHUB_MYSQL_URL:jdbc:mysql://127.0.0.1:3306/tablehub?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${TABLEHUB_MYSQL_USER:tablehub}
+    # 不要在这里写真实口令：用环境变量注入，或改用 H2 默认配置
+    password: ${TABLEHUB_MYSQL_PASSWORD:change_me}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  sql:
+    init:
+      mode: never
+  h2:
+    console:
+      enabled: false

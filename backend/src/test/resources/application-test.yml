@@ -1,0 +1,34 @@
+spring:
+  datasource:
+    # 测试用内存库：与真实 data/ 完全隔离，跑完即销毁
+    url: jdbc:h2:mem:tablehub_test;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-h2.sql
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+
+app:
+  storage-root: ./target/test-storage
+  single-instance-lock: false
+  auth:
+    secret: test-secret-0123456789abcdef0123456789abcdef
+    token-hours: 2
+  admin:
+    seed-file: ./target/test-admin-init
+  super-admin:
+    username: ""
+    password: ""
+  cors:
+    allowed-origins: http://127.0.0.1:5173
+
+logging:
+  level:
+    root: WARN
+    com.tablehub: INFO

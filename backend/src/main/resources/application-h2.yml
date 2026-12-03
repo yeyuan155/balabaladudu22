@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    # 去掉 AUTO_SERVER=TRUE：否则同机任意进程都能直连这个库文件
+    url: jdbc:h2:file:./data/tablehub;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    # 库口令由 start-tablehub.ps1 从 data/.db-password 注入；缺失时连不上库、启动直接报错，不会静默回落空口令
+    password: ${TABLEHUB_DB_PASSWORD:}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-h2.sql
+  h2:
+    console:
+      # H2 控制台可绕过全部应用层鉴权执行任意 SQL，默认关闭；确需排障时临时改 true、用完即关
+      enabled: false

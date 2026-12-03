@@ -1,0 +1,85 @@
+server:
+  port: 8080
+  # 默认只监听本机环回地址：学生登录是"学号免密"，一旦端口暴露到局域网，
+  # 同网段任何人拿到一个已登记学号就能读到该学生的全部授权答案。
+  # 确需对外提供服务时，用 TABLEHUB_BIND=0.0.0.0 显式放开，并先解决身份校验与反向代理。
+  address: ${TABLEHUB_BIND:127.0.0.1}
+  shutdown: graceful
+
+spring:
+  application:
+    name: tablehub
+  profiles:
+    active: h2
+  servlet:
+    multipart:
+      # 单文件上限 50MB；一次可传多份，整批请求放宽到 600MB（约 12 份满额大表）
+      max-file-size: 50MB
+      max-request-size: 600MB
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 500
+  sql:
+    init:
+      encoding: UTF-8
+  jackson:
+    default-property-inclusion: non_null
+
+app:
+  # 原文件保存目录（相对工作目录或绝对路径）
+  storage-root: ./storage
+  # 单表最大入库行数，防止误传超大文件拖垮服务
+  max-rows-per-sheet: 200000
+  # 检索候选行上限
+  search-candidate-limit: 3000
+  # 是否允许“用本机程序（WPS/Excel）打开命中表”：后端会生成保留原排版的副本并拉起系统默认程序
+  open-with-system: true
+  # 检索日志保留天数，超过的每天 03:30 自动清掉
+  search-log-keep-days: ${TABLEHUB_LOG_KEEP_DAYS:90}
+  # 单实例锁：H2 是嵌入式库，同一 data 目录只允许一个进程
+  single-instance-lock: ${TABLEHUB_SINGLE_INSTANCE:true}
+  # 只允许本机访问的请求（环回地址以外一律 403）。与 server.address 绑定双保险，
+  # 即使有人改了绑定或加了端口映射，也不会被同网段直接调用。
+  access:
+    local-only: ${TABLEHUB_LOCAL_ONLY:true}
+  # 允许跨域访问前端来源（逗号分隔，必须是完整来源，不要用 *）
+  cors:
+    allowed-origins: ${TABLEHUB_CORS_ORIGINS:http://127.0.0.1:5173,http://localhost:5173}
+  # 可信反向代理地址（IP 或 IPv4 网段，逗号分隔）。只有请求确实来自这些地址时，
+  # 才采信 X-Forwarded-For；留空表示直连部署，任何 X-Forwarded-For 都被忽略。
+  trusted-proxies: ${TABLEHUB_TRUSTED_PROXIES:}
+  auth:
+    # 令牌签名密钥，必须由 start-tablehub.ps1 从 data/.auth-secret 注入；
+    # 留空、过短或仍是旧默认值，服务会拒绝启动（避免用公开密钥伪造管理者令牌）
+    secret: ${TABLEHUB_AUTH_SECRET:}
+    # 令牌有效期（小时）。对外开放时建议 1–2 小时
+    token-hours: ${TABLEHUB_TOKEN_HOURS:12}
+    # 学生登录方式：
+    #   open     = 学号即登录（只允许本机；与 local-only=false 互斥，冲突会拒绝启动）
+    #   password = 学号 + 本人密码（首次用管理者发的激活码设置密码）
+    student-login-mode: ${TABLEHUB_STUDENT_MODE:open}
+    # 激活码有效期（天）
+    activation-days: ${TABLEHUB_ACTIVATION_DAYS:7}
+  ocr:
+    # 图片/扫描件 OCR 服务地址，形如 http://127.0.0.1:9000/ocr，留空表示未接入
+    endpoint: ""
+    timeout-seconds: 30
+  # 首次启动要创建的管理者账号：username:姓名，多个用逗号分隔，留空则不创建。
+  # 初始口令随机生成并写入 data/.admin-init（第一行 # 注释，之后每行 username<TAB>password）。
+  admin:
+    seed-accounts: ${TABLEHUB_SEED_ADMINS:admin:管理员}
+    seed-file: ${TABLEHUB_ADMIN_SEED_FILE:./data/.admin-init}
+  super-admin:
+    # 超级管理员：拥有全部权限、不在账号列表展示、可管理管理者与使用者。
+    # 账号口令由 start-tablehub.ps1 从 data/.super-admin 读取后注入，不写进源码。
+    username: ${TABLEHUB_SUPER_ADMIN_USER:}
+    password: ${TABLEHUB_SUPER_ADMIN_PASSWORD:}
+
+logging:
+  level:
+    com.tablehub: INFO
